@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Учёт инструментов — Движение материалов</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- SheetJS для чтения и создания Excel файлов (.xlsx, .xls, .csv) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+    <!-- Конфигурация Tailwind CSS -->
+    <script src="js/tailwind-config.js"></script>
+    <!-- Пользовательские стили -->
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="min-h-screen antialiased pb-16">
+
+    <!-- Верхняя панель навигации -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 backdrop-blur-md bg-white/95">
+        <div class="w-full px-4 sm:px-6 lg:px-8 py-4 space-y-3.5">
+            <!-- Верхняя строка: название приложения слева, компания справа -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- Логотип и название -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-200 shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight leading-tight">Учёт материалов и инструментов</h1>
+                    </div>
+                </div>
+
+                <!-- Правая часть верхней строки: Компания и Настройки -->
+                <div class="flex items-center gap-2.5">
+                    <!-- Переключатель текущей компании напротив названия -->
+                    <div class="relative">
+                        <button
+                            type="button"
+                            id="companySwitcherBtn"
+                            onclick="toggleCompanyDropdown(event)"
+                            class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 active:scale-[0.99] border border-slate-200/90 hover:border-indigo-300 text-slate-800 text-sm font-medium transition cursor-pointer max-w-[220px] sm:max-w-[300px]"
+                            title="Переключить или создать компанию"
+                        >
+                            <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                                </svg>
+                            </span>
+                            <span id="activeCompanyName" class="truncate font-semibold text-slate-800">ТОО "Дюпас"</span>
+                            <span id="companiesCountPill" class="hidden shrink-0 px-1.5 py-0.5 rounded-md bg-slate-200/80 text-slate-600 text-[11px] font-semibold leading-none">1</span>
+                            <svg id="companySwitcherChevron" class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Кнопка настроек справа от компании -->
+                    <div class="relative">
+                        <button
+                            type="button"
+                            id="settingsBtn"
+                            onclick="toggleSettingsDropdown(event)"
+                            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 active:scale-[0.99] border border-slate-200/90 hover:border-indigo-300 text-slate-700 hover:text-indigo-700 text-sm font-medium transition cursor-pointer"
+                            title="Настройки таблицы"
+                        >
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                            <span class="hidden sm:inline">Настройки</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Нижняя строка: слева добавление, справа Excel и Backlog -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-3.5 border-t border-slate-100">
+                <!-- Левая группа кнопок -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="openModal('objectModal')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-medium shadow-sm shadow-indigo-200 transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        <span>Добавить объект</span>
+                    </button>
+
+                    <button onclick="openModal('toolModal')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 border border-slate-200 text-sm font-medium shadow-xs transition cursor-pointer">
+                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        <span>Инструмент</span>
+                    </button>
+                </div>
+
+                <!-- Правая группа кнопок -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="openModal('excelModal')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-[0.98] text-emerald-700 border border-emerald-200/80 text-sm font-medium transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        <span>Загрузить Excel</span>
+                    </button>
+
+                    <button onclick="exportCurrentToExcel()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-[0.98] text-emerald-700 border border-emerald-200/80 text-sm font-medium shadow-xs transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span>Выгрузить Excel</span>
+                    </button>
+
+                    <!-- Временная кнопка Backlog -->
+                    <button onclick="openModal('backlogModal')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-[0.98] text-amber-800 border border-amber-200/90 text-sm font-medium transition cursor-pointer" title="Временный список задач (Backlog)">
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                        </svg>
+                        <span>Backlog</span>
+                        <span id="backlogCountBadge" class="hidden px-1.5 py-0.5 rounded-md bg-amber-200/80 text-amber-900 text-xs font-semibold leading-none">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контейнер -->
+    <main class="w-full px-4 sm:px-6 lg:px-8 mt-6 space-y-5">
+
+        <!-- Панель фильтров и статистики -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <!-- Поиск -->
+            <div class="relative flex-1 max-w-md">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input
+                    type="text"
+                    id="searchInput"
+                    oninput="handleSearch(this.value)"
+                    placeholder="Найти инструмент или объект..."
+                    class="w-full pl-10 pr-9 py-2.5 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 rounded-xl text-sm outline-none transition"
+                >
+                <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer" title="Очистить поиск">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Правая часть: переключатель скрытия пустых и счетчики -->
+            <div class="flex flex-wrap items-center justify-between lg:justify-end gap-4">
+                <!-- Краткая сводка -->
+                <div class="flex items-center gap-3 text-xs sm:text-sm text-slate-500">
+                    <span class="inline-flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-lg font-medium text-slate-700">
+                        Объектов: <strong id="statObjects" class="text-slate-900">0</strong>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-lg font-medium text-slate-700">
+                        Инструментов: <strong id="statTools" class="text-indigo-600">0</strong>
+                    </span>
+                </div>
+
+                <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
+
+                <!-- Переключатель «Скрыть пустые объекты» -->
+                <label class="inline-flex items-center gap-3 cursor-pointer select-none py-1">
+                    <div class="relative">
+                        <input type="checkbox" id="hideEmptyToggle" onchange="toggleHideEmpty(this.checked)" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </div>
+                    <span class="text-sm font-medium text-slate-700">
+                        Скрыть пустые <span id="emptyCountBadge" class="text-xs text-slate-400 font-normal">(0)</span>
+                    </span>
+                </label>
+            </div>
+        </section>
+
+        <!-- Интерактивная таблица объектов и инструментов -->
+        <section class="bg-white rounded-2xl border border-slate-300 shadow-xs overflow-hidden">
+            <!-- Шапка таблицы (видна на планшетах и ПК) -->
+            <div class="hidden md:grid md:grid-cols-12 h-11 bg-slate-100/75 border-b border-slate-300 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <button
+                    type="button"
+                    id="sortObjectHeaderBtn"
+                    onclick="toggleObjectSort()"
+                    class="group/sort col-span-4 lg:col-span-3 2xl:col-span-2 h-full px-6 border-r border-slate-300 flex items-center justify-between gap-2 text-left uppercase hover:bg-slate-200/70 hover:text-slate-800 transition cursor-pointer select-none overflow-hidden"
+                    title="Нажмите для сортировки объектов по алфавиту (основные базы хранения всегда сверху)"
+                >
+                    <span class="truncate uppercase">ОБЪЕКТ</span>
+                    <span class="inline-flex items-center gap-1.5 shrink-0">
+                        <span id="sortObjectBadge" class="hidden h-5 inline-flex items-center px-1.5 rounded-md text-[10px] font-bold leading-none normal-case tracking-normal bg-indigo-100 text-indigo-700 border border-indigo-200/80 whitespace-nowrap">А → Я</span>
+                        <span id="sortObjectIconWrap" class="inline-flex items-center justify-center w-4 h-4 text-slate-400 group-hover/sort:text-indigo-600 transition-colors shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+                            </svg>
+                        </span>
+                    </span>
+                </button>
+                <div class="col-span-8 lg:col-span-9 2xl:col-span-10 h-full px-6 flex items-center justify-between overflow-hidden">
+                    <span>Инструменты и материалы (перетаскивайте мышкой)</span>
+                    <span class="text-[11px] font-normal normal-case text-slate-400">Дата на плашке обновляется автоматически</span>
+                </div>
+            </div>
+
+            <!-- Панель сортировки объектов для мобильных экранов -->
+            <div class="md:hidden h-11 bg-slate-100/75 border-b border-slate-300 px-5 flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Объекты</span>
+                <button
+                    type="button"
+                    id="sortObjectMobileBtn"
+                    onclick="toggleObjectSort()"
+                    class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 transition cursor-pointer"
+                >
+                    <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+                    </svg>
+                    <span id="sortObjectMobileLabel">Сортировка</span>
+                </button>
+            </div>
+
+            <!-- Строки таблицы (генерируются через JS) -->
+            <div id="tableBody" class="divide-y divide-slate-300">
+                <!-- Контент будет вставлен динамически -->
+            </div>
+        </section>
+
+        <!-- Нижняя панель помощи -->
+        <footer class="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 px-2 pt-2">
+            <div class="flex items-center gap-2">
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>Все изменения автоматически сохраняются в вашем браузере</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="exportCurrentToExcel()" class="hover:text-indigo-600 transition cursor-pointer underline underline-offset-2">
+                    Скачать таблицу в Excel
+                </button>
+                <button onclick="openResetConfirm()" class="hover:text-rose-600 transition cursor-pointer">
+                    Сбросить к примеру
+                </button>
+            </div>
+        </footer>
+    </main>
+
+    <!-- ================= МОДАЛЬНЫЕ ОКНА ================= -->
+
+    <!-- 1. Модальное окно: Добавить / Редактировать объект -->
+    <div id="objectModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 id="objectModalTitle" class="text-lg font-bold text-slate-900">Новый объект</h2>
+                <button onclick="closeModal('objectModal')" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <form id="objectForm" onsubmit="saveObject(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editObjectId">
+                <div>
+                    <label for="objectNameInput" class="block text-sm font-medium text-slate-700 mb-1.5">Название объекта *</label>
+                    <input type="text" id="objectNameInput" required placeholder="Например: ЖК Восход, корпус 2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition">
+                </div>
+                <div>
+                    <label for="objectNoteInput" class="block text-sm font-medium text-slate-700 mb-1.5">Примечание или ответственный <span class="text-slate-400 font-normal">(необязательно)</span></label>
+                    <input type="text" id="objectNoteInput" placeholder="Например: Бригадир Алексей" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition">
+                </div>
+                <!-- Чекбокс статуса «Основная база хранения» -->
+                <label for="objectIsBaseInput" class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-sky-50/60 hover:border-sky-200 cursor-pointer transition select-none">
+                    <input type="checkbox" id="objectIsBaseInput" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer shrink-0">
+                    <div>
+                        <span class="block text-sm font-medium text-slate-800">Основная база хранения</span>
+                        <span class="block text-xs text-slate-500 mt-0.5">Особое выделение в таблице. Можно отметить любое количество объектов.</span>
+                    </div>
+                </label>
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('objectModal')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">Отмена</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Модальное окно: Добавить инструмент вручную -->
+    <div id="toolModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-900">Добавить инструмент</h2>
+                <button onclick="closeModal('toolModal')" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <form id="toolForm" onsubmit="saveNewTool(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="toolNameInput" class="block text-sm font-medium text-slate-700 mb-1.5">Название инструмента / материала *</label>
+                    <input type="text" id="toolNameInput" required placeholder="Например: Перфоратор Makita" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="toolQtyInput" class="block text-sm font-medium text-slate-700 mb-1.5">Количество</label>
+                        <input type="text" id="toolQtyInput" value="1 шт" placeholder="1 шт" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition">
+                    </div>
+                    <div>
+                        <label for="toolCodeInput" class="block text-sm font-medium text-slate-700 mb-1.5">Инв. номер</label>
+                        <input type="text" id="toolCodeInput" placeholder="Необязательно" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition">
+                    </div>
+                </div>
+                <div>
+                    <label for="toolObjectSelectBtn" class="block text-sm font-medium text-slate-700 mb-1.5">На какой объект поместить *</label>
+                    <select id="toolObjectSelect" class="hidden" aria-hidden="true"></select>
+                    <button type="button" id="toolObjectSelectBtn" onclick="toggleCustomDropdown('toolObjectSelect')" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm bg-white transition flex items-center justify-between gap-2 text-left cursor-pointer disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed">
+                        <span class="dropdown-label truncate text-slate-800"></span>
+                        <svg class="dropdown-chevron w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('toolModal')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">Отмена</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">Добавить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. Модальное окно: Загрузка из Excel -->
+    <div id="excelModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Загрузка списка из Excel</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Поддерживаются файлы .xlsx, .xls и .csv</p>
+                </div>
+                <button onclick="closeModal('excelModal')" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <!-- Выбор целевого объекта -->
+                <div>
+                    <label for="excelObjectSelectBtn" class="block text-sm font-medium text-slate-700 mb-1.5">Куда добавить загруженные инструменты:</label>
+                    <select id="excelObjectSelect" class="hidden" aria-hidden="true"></select>
+                    <button type="button" id="excelObjectSelectBtn" onclick="toggleCustomDropdown('excelObjectSelect')" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm bg-white transition flex items-center justify-between gap-2 text-left cursor-pointer disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed">
+                        <span class="dropdown-label truncate text-slate-800"></span>
+                        <svg class="dropdown-chevron w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Зона загрузки файла -->
+                <div id="excelDropZone" onclick="document.getElementById('excelFileInput').click()" class="border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/40 rounded-2xl p-6 text-center cursor-pointer transition">
+                    <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event)">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                    </div>
+                    <p class="text-sm font-medium text-slate-700">Нажмите, чтобы выбрать файл Excel</p>
+                    <p class="text-xs text-slate-400 mt-1">Берутся только столбцы «Номенклатура» и «Конечный остаток» («Количество»)</p>
+                </div>
+
+                <!-- Предпросмотр загруженных строк -->
+                <div id="excelPreviewContainer" class="hidden space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">
+                            Найдено позиций: <span id="excelPreviewCount">0</span>
+                        </span>
+                        <button type="button" onclick="resetExcelPreview()" class="text-xs text-slate-400 hover:text-slate-600 cursor-pointer">Выбрать другой файл</button>
+                    </div>
+                    <div id="excelPreviewList" class="max-h-40 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 text-xs bg-slate-50/50">
+                        <!-- Список предпросмотра -->
+                    </div>
+                </div>
+
+                <!-- Кнопка скачивания шаблона -->
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <button type="button" onclick="downloadExcelTemplate()" class="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline cursor-pointer">
+                        Скачать пример Excel-файла
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeModal('excelModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">Отмена</button>
+                        <button type="button" id="confirmExcelImportBtn" onclick="confirmExcelImport()" disabled class="px-5 py-2 rounded-xl text-sm font-medium bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-sm transition cursor-pointer">
+                            Загрузить
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Модальное окно: Карточка инструмента (редактирование, быстрое перемещение, история) -->
+    <div id="toolDetailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-4xl max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
+            <div class="px-6 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div class="min-w-0 pr-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h2 id="detailToolName" class="text-lg font-bold text-slate-900 truncate">Карточка инструмента</h2>
+                    <span id="detailToolDate" class="inline-block px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-medium"></span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="closeModal('toolDetailModal')" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer" title="Закрыть">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="p-5 space-y-4 flex-1 min-h-0 flex flex-col overflow-y-auto">
+                <!-- Две колонки: слева параметры инструмента на сером фоне, справа перемещение -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch shrink-0">
+                    <!-- Левая плашка: Параметры инструмента на сером фоне -->
+                    <form id="editToolForm" onsubmit="saveToolChanges(event)" class="rounded-2xl bg-slate-100/85 border border-slate-200/90 p-4 flex flex-col justify-between gap-3">
+                        <div class="space-y-3">
+                            <div class="text-sm font-semibold text-slate-800">Инструмент/материал</div>
+                            <div>
+                                <label for="editToolNameInput" class="block text-xs font-medium text-slate-600 mb-1">Название</label>
+                                <input type="text" id="editToolNameInput" required disabled class="w-full h-9 px-3.5 rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition disabled:bg-white/80 disabled:text-slate-700 disabled:border-slate-200/80 disabled:cursor-default">
+                            </div>
+                            <div>
+                                <label for="editToolCodeInput" class="block text-xs font-medium text-slate-600 mb-1">Инв. номер</label>
+                                <input type="text" id="editToolCodeInput" placeholder="Не указан" disabled class="w-full h-9 px-3.5 rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition disabled:bg-white/80 disabled:text-slate-700 disabled:border-slate-200/80 disabled:cursor-default">
+                            </div>
+                            <div class="sm:w-1/2">
+                                <label for="editToolQtyInput" class="block text-xs font-medium text-slate-600 mb-1">Количество</label>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" id="editToolQtyDecBtn" onclick="adjustEditToolQty(-1)" disabled class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold text-base flex items-center justify-center transition cursor-pointer shrink-0 disabled:opacity-45 disabled:hover:bg-white disabled:active:scale-100 disabled:cursor-default" title="Уменьшить количество">−</button>
+                                    <input type="text" id="editToolQtyInput" placeholder="1 шт" disabled class="w-full min-w-0 h-9 px-2.5 text-center rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-medium transition disabled:bg-white/80 disabled:text-slate-700 disabled:border-slate-200/80 disabled:cursor-default">
+                                    <button type="button" id="editToolQtyIncBtn" onclick="adjustEditToolQty(1)" disabled class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold text-base flex items-center justify-center transition cursor-pointer shrink-0 disabled:opacity-45 disabled:hover:bg-white disabled:active:scale-100 disabled:cursor-default" title="Увеличить количество">+</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5 pt-1">
+                            <button type="submit" id="saveToolChangesBtn" class="hidden col-start-1 w-full h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-medium flex items-center justify-center shadow-xs transition cursor-pointer">
+                                Сохранить изменения
+                            </button>
+                            <button type="button" id="toggleToolEditBtn" onclick="toggleToolEditMode()" class="col-span-2 w-full h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium flex items-center justify-center transition cursor-pointer">
+                                Редактировать
+                            </button>
+                            <button type="button" id="cancelToolEditBtn" onclick="cancelToolEdit()" class="hidden col-start-2 w-full h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium flex items-center justify-center transition cursor-pointer">
+                                Отмена
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Правая плашка: Быстрое перемещение на другой объект -->
+                    <div class="rounded-2xl bg-blue-50/85 border border-blue-200/80 p-4 flex flex-col justify-between gap-3">
+                        <div class="space-y-3">
+                            <div class="text-sm font-semibold text-blue-950">Переместить на другой объект</div>
+
+                            <!-- Статус текущего местоположения в виде поля ввода -->
+                            <div>
+                                <div class="block text-xs font-medium text-blue-900/80 mb-1">Сейчас находится</div>
+                                <div id="detailToolLocationBox" class="w-full h-9 px-3.5 rounded-xl border border-blue-200/90 bg-white/85 flex items-center justify-between gap-2 text-sm cursor-default">
+                                    <span id="detailToolLocationName" class="truncate font-medium text-slate-800"></span>
+                                    <span id="detailToolBaseBadge" class="hidden shrink-0 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-100 text-sky-800 border border-sky-200/80">Основная база</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="quickMoveSelectBtn" class="block text-xs font-medium text-blue-900/80 mb-1">Куда перемещаем</label>
+                                <select id="quickMoveSelect" class="hidden" aria-hidden="true"></select>
+                                <button type="button" id="quickMoveSelectBtn" onclick="toggleCustomDropdown('quickMoveSelect')" class="w-full h-9 px-3.5 rounded-xl border border-blue-200/90 hover:border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm bg-white transition flex items-center justify-between gap-2 text-left cursor-pointer disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed">
+                                    <span class="dropdown-label truncate text-slate-400">Выберите объект...</span>
+                                    <svg class="dropdown-chevron w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div id="quickMoveQtyWrapper" class="sm:w-1/2">
+                                <label for="quickMoveQtyInput" class="block text-xs font-medium text-blue-900/80 mb-1">Количество</label>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="adjustQuickMoveQty(-1)" class="w-9 h-9 rounded-xl border border-blue-200/90 bg-white hover:bg-blue-100/70 active:scale-95 text-blue-900 font-bold text-base flex items-center justify-center transition cursor-pointer shrink-0" title="Уменьшить количество">−</button>
+                                    <input type="text" id="quickMoveQtyInput" placeholder="1 шт" class="w-full min-w-0 h-9 px-2.5 text-center rounded-xl border border-blue-200/90 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm font-medium text-slate-800 transition">
+                                    <button type="button" onclick="adjustQuickMoveQty(1)" class="w-9 h-9 rounded-xl border border-blue-200/90 bg-white hover:bg-blue-100/70 active:scale-95 text-blue-900 font-bold text-base flex items-center justify-center transition cursor-pointer shrink-0" title="Увеличить количество">+</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2.5 pt-1">
+                            <button type="button" id="quickMoveSubmitBtn" onclick="executeQuickMove()" disabled class="flex-1 h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400/60 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-medium flex items-center justify-center shadow-xs transition cursor-pointer">
+                                Переместить
+                            </button>
+                            <button type="button" id="quickMoveCancelBtn" onclick="resetQuickMoveSelection()" class="hidden flex-1 h-9 px-4 rounded-xl bg-white hover:bg-blue-100/60 border border-blue-200/90 text-blue-900 text-xs sm:text-sm font-medium flex items-center justify-center transition cursor-pointer">
+                                Отмена
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- История перемещений -->
+                <div class="flex-1 min-h-[76px] flex flex-col">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5 shrink-0">История перемещений</h3>
+                    <div id="detailToolHistory" class="overflow-y-auto flex-1 min-h-0 space-y-1.5 text-xs text-slate-600 bg-slate-50 rounded-xl p-3 border border-slate-100">
+                        <!-- Заполняется через JS -->
+                    </div>
+                </div>
+
+                <!-- Кнопки управления -->
+                <div class="flex items-center justify-between pt-3 border-t border-slate-100 shrink-0">
+                    <button type="button" onclick="deleteCurrentTool()" class="inline-flex items-center gap-1.5 text-sm font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-2 rounded-xl transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                        Удалить инструмент
+                    </button>
+                    <button type="button" onclick="closeModal('toolDetailModal')" class="px-5 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                        Закрыть
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Универсальное окно подтверждения (вместо confirm) -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden p-6 space-y-4">
+            <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Подтверждение</h3>
+            <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed"></p>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button onclick="closeModal('confirmModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">Отмена</button>
+                <button id="confirmActionBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition cursor-pointer">Подтвердить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Модальное окно: Выбор количества при перемещении -->
+    <div id="moveQtyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-900">Сколько переместить?</h2>
+                <button onclick="closeModal('moveQtyModal')" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <form onsubmit="confirmMoveQty(event)" class="p-6 space-y-4">
+                <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 space-y-1">
+                    <p id="moveQtyToolName" class="font-semibold text-sm text-slate-900 truncate"></p>
+                    <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                        <span>Куда:</span>
+                        <strong id="moveQtyTargetName" class="text-indigo-700 font-medium truncate"></strong>
+                    </p>
+                </div>
+
+                <!-- Подсказка об объединении, если инструмент уже есть на целевом объекте -->
+                <div id="moveQtyMergeHint" class="hidden rounded-xl bg-emerald-50 border border-emerald-200/80 px-3.5 py-2.5 text-xs text-emerald-800 flex items-start gap-2">
+                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span id="moveQtyMergeHintText"></span>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="moveQtyInput" class="text-sm font-medium text-slate-700">Количество</label>
+                        <span id="moveQtyAvailable" class="text-xs text-slate-500"></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="adjustMoveQty(-1)" class="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-95 text-slate-700 font-bold text-lg flex items-center justify-center transition cursor-pointer shrink-0">−</button>
+                        <div class="relative flex-1">
+                            <input type="number" id="moveQtyInput" required min="0.01" step="any" class="w-full h-11 px-3 pr-12 text-center font-semibold text-base text-slate-900 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition">
+                            <span id="moveQtyUnit" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none">шт</span>
+                        </div>
+                        <button type="button" onclick="adjustMoveQty(1)" class="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-95 text-slate-700 font-bold text-lg flex items-center justify-center transition cursor-pointer shrink-0">+</button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-y-2 gap-x-8 pt-2">
+                    <button type="button" onclick="moveAllPendingQty()" class="whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition cursor-pointer">
+                        Переместить всё
+                    </button>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="closeModal('moveQtyModal')" class="whitespace-nowrap px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">Отмена</button>
+                        <button type="submit" class="whitespace-nowrap px-5 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">Переместить</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 7. Модальное окно: Временный Backlog -->
+    <div id="backlogModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 leading-tight">Backlog</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Временный список идей и задач на доработку</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('backlogModal')" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer" title="Закрыть">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-1">
+                <div id="backlogList" class="space-y-2.5">
+                    <!-- Заполняется через JS -->
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between shrink-0">
+                <span id="backlogFooterCount" class="text-xs text-slate-500">Задач: 0</span>
+                <button type="button" onclick="closeModal('backlogModal')" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-200/80 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                    Закрыть
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. Модальное окно: Создание / Редактирование компании -->
+    <div id="companyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 id="companyModalTitle" class="text-lg font-bold text-slate-900">Новая компания</h2>
+                <button type="button" onclick="closeModal('companyModal')" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <form id="companyForm" onsubmit="saveCompany(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editCompanyId">
+                <div>
+                    <label for="companyNameInput" class="block text-sm font-medium text-slate-700 mb-1.5">Название компании *</label>
+                    <input type="text" id="companyNameInput" required placeholder="Например: ООО «СтройИнвест»" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition">
+                </div>
+                <div>
+                    <label for="companyNoteInput" class="block text-sm font-medium text-slate-700 mb-1.5">Примечание или реквизиты <span class="text-slate-400 font-normal">(необязательно)</span></label>
+                    <input type="text" id="companyNoteInput" placeholder="Например: Основное юрлицо / Филиал" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition">
+                </div>
+                <div class="flex items-center justify-between gap-2.5 pt-2">
+                    <div>
+                        <button type="button" id="deleteCompanyModalBtn" onclick="confirmDeleteCompanyFromModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                            <span>Удалить</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <button type="button" onclick="closeModal('companyModal')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">Отмена</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">Сохранить</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 9. Модальное окно: Обязательный перенос инструментов перед удалением объекта -->
+    <div id="transferBeforeDeleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3 min-w-0 pr-2">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="text-lg font-bold text-slate-900 leading-tight">Перенос перед удалением</h2>
+                        <p id="transferDeleteSubtitle" class="text-xs text-slate-500 truncate mt-0.5">Сначала выберите, куда перенести инструменты</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('transferBeforeDeleteModal')" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer shrink-0" title="Закрыть">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4 overflow-y-auto flex-1">
+                <!-- Предупреждение об обязательном переносе -->
+                <div class="rounded-xl bg-amber-50/90 border border-amber-200/90 p-3.5 text-xs text-amber-900 flex items-start gap-2.5 leading-relaxed">
+                    <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <span>
+                        Объект <strong id="transferDeleteSourceName" class="font-semibold"></strong> нельзя удалить, пока на нём числятся инструменты. Выберите объект-получатель — все позиции перенесутся на него автоматически.
+                    </span>
+                </div>
+
+                <!-- Список всех позиций на удаляемом объекте -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Инструменты на объекте</span>
+                    </div>
+                    <div class="flex items-center gap-[6px]">
+                        <span class="text-xs font-medium text-slate-500">Количество позиций</span>
+                        <span id="transferDeleteToolsCount" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">0 поз.</span>
+                    </div>
+                    <div id="transferDeleteToolsList" class="max-h-40 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-slate-50/60">
+                        <!-- Заполняется через JS -->
+                    </div>
+                </div>
+
+                <!-- Выбор объекта-получателя -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="transferDeleteTargetSelectBtn" class="block text-sm font-medium text-slate-700">Куда перенести инструменты *</label>
+                        <button
+                            type="button"
+                            id="toggleInlineTargetCreateBtn"
+                            onclick="toggleInlineCreateTargetObject(true)"
+                            class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline cursor-pointer"
+                        >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            <span>Создать новый объект</span>
+                        </button>
+                    </div>
+
+                    <div id="transferDeleteSelectWrapper">
+                        <select id="transferDeleteTargetSelect" class="hidden" aria-hidden="true"></select>
+                        <button type="button" id="transferDeleteTargetSelectBtn" onclick="toggleCustomDropdown('transferDeleteTargetSelect')" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm bg-white transition flex items-center justify-between gap-2 text-left cursor-pointer disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed">
+                            <span class="dropdown-label truncate text-slate-400">Выберите объект-получатель...</span>
+                            <svg class="dropdown-chevron w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Подсказка, если в компании нет других объектов -->
+                    <p id="transferDeleteNoTargetsHint" class="hidden text-xs text-slate-500">
+                        В текущей компании пока нет других объектов. Создайте новый объект ниже, чтобы перенести туда инструменты.
+                    </p>
+
+                    <!-- Встроенная форма создания нового объекта-получателя -->
+                    <div id="inlineCreateTargetBox" class="hidden rounded-xl border border-indigo-200/90 bg-indigo-50/50 p-3.5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-indigo-900">Новый объект-получатель</span>
+                        </div>
+                        <div class="space-y-2.5">
+                            <input
+                                type="text"
+                                id="transferNewObjectNameInput"
+                                placeholder="Название нового объекта *"
+                                onkeydown="if(event.key === 'Enter'){ event.preventDefault(); createAndSelectTransferTargetObject(); }"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition"
+                            >
+                            <input
+                                type="text"
+                                id="transferNewObjectNoteInput"
+                                placeholder="Примечание (необязательно)"
+                                onkeydown="if(event.key === 'Enter'){ event.preventDefault(); createAndSelectTransferTargetObject(); }"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-xs transition"
+                            >
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                                <label for="transferNewObjectBaseInput" class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                                    <input type="checkbox" id="transferNewObjectBaseInput" class="w-3.5 h-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer">
+                                    <span>Основная база хранения</span>
+                                </label>
+                                <div class="flex items-center gap-2 ml-auto">
+                                    <button
+                                        type="button"
+                                        id="cancelInlineTargetCreateBtn"
+                                        onclick="toggleInlineCreateTargetObject(false)"
+                                        class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-medium transition cursor-pointer"
+                                    >
+                                        Отмена
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onclick="createAndSelectTransferTargetObject()"
+                                        class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-xs transition cursor-pointer"
+                                    >
+                                        Создать и выбрать
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Подсказка об объединении совпадающих позиций -->
+                <div id="transferDeleteMergeHint" class="hidden rounded-xl bg-emerald-50 border border-emerald-200/80 px-3.5 py-2.5 text-xs text-emerald-800 flex items-start gap-2">
+                    <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span id="transferDeleteMergeHintText"></span>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2.5 shrink-0">
+                <button type="button" onclick="closeModal('transferBeforeDeleteModal')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer">Отмена</button>
+                <button
+                    type="button"
+                    id="confirmTransferDeleteBtn"
+                    onclick="executeTransferAndDeleteObject()"
+                    disabled
+                    class="px-5 py-2.5 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white shadow-xs transition cursor-pointer"
+                >
+                    Переместить и удалить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Контейнер для всплывающих уведомлений (Toast) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Глобальное выпадающее меню в стиле приложения -->
+    <div id="customDropdownMenu" class="hidden fixed z-[70] bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 max-h-60 overflow-y-auto"></div>
+
+    <!-- Выпадающее меню выбора и создания компаний -->
+    <div id="companyDropdownMenu" class="hidden fixed z-[70] w-80 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden"></div>
+
+    <!-- Выпадающее меню настроек -->
+    <div id="settingsDropdownMenu" class="hidden fixed z-[70] w-80 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden"></div>
+
+    <!-- ================= ЛОГИКА ПРИЛОЖЕНИЯ ================= -->
+    <script src="js/utils.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/dropdowns.js"></script>
+    <script src="js/settings.js"></script>
+    <script src="js/companies.js"></script>
+    <script src="js/table.js"></script>
+    <script src="js/dragDrop.js"></script>
+    <script src="js/toolMove.js"></script>
+    <script src="js/objects.js"></script>
+    <script src="js/tools.js"></script>
+    <script src="js/excel.js"></script>
+    <script src="js/backlog.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
