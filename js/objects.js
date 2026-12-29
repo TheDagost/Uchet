@@ -105,7 +105,7 @@ function openTransferBeforeDeleteModal(objectId) {
 
     pendingDeleteObjectId = obj.id;
 
-    document.getElementById('transferDeleteSubtitle').textContent = `Объект «${obj.name}» • перемещение инструментов`;
+    document.getElementById('transferDeleteSubtitle').textContent = `Объект «${obj.name}»`;
     document.getElementById('transferDeleteSourceName').textContent = `«${obj.name}»`;
     document.getElementById('transferDeleteToolsCount').textContent = `${obj.tools.length} поз.`;
 

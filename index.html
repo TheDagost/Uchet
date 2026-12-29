@@ -675,7 +675,7 @@
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <h2 class="text-lg font-bold text-slate-900 leading-tight">Перенос перед удалением</h2>
+                        <h2 class="text-lg font-bold text-slate-900 leading-tight">Удаление</h2>
                         <p id="transferDeleteSubtitle" class="text-xs text-slate-500 truncate mt-0.5">Сначала выберите, куда перенести инструменты</p>
                     </div>
                 </div>
@@ -700,7 +700,7 @@
                 <!-- Список всех позиций на удаляемом объекте -->
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Инструменты на объекте</span>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-700">Инструменты на объекте</span>
                     </div>
                     <div class="flex items-center gap-[6px]">
                         <span class="text-xs font-medium text-slate-500">Количество позиций</span>
@@ -712,7 +712,7 @@
                 </div>
 
                 <!-- Выбор объекта-получателя -->
-                <div class="space-y-2">
+                <div class="space-y-2 !mt-6">
                     <div class="flex items-center justify-between gap-2">
                         <label for="transferDeleteTargetSelectBtn" class="block text-sm font-medium text-slate-700">Куда перенести инструменты *</label>
                         <button
@@ -761,7 +761,7 @@
                                 id="transferNewObjectNoteInput"
                                 placeholder="Примечание (необязательно)"
                                 onkeydown="if(event.key === 'Enter'){ event.preventDefault(); createAndSelectTransferTargetObject(); }"
-                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-xs transition"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm transition"
                             >
                             <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                                 <label for="transferNewObjectBaseInput" class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
@@ -773,14 +773,14 @@
                                         type="button"
                                         id="cancelInlineTargetCreateBtn"
                                         onclick="toggleInlineCreateTargetObject(false)"
-                                        class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-medium transition cursor-pointer"
+                                        class="h-8 inline-flex items-center justify-center px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-medium transition cursor-pointer"
                                     >
                                         Отмена
                                     </button>
                                     <button
                                         type="button"
                                         onclick="createAndSelectTransferTargetObject()"
-                                        class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-xs transition cursor-pointer"
+                                        class="h-8 inline-flex items-center justify-center px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-xs transition cursor-pointer"
                                     >
                                         Создать и выбрать
                                     </button>
